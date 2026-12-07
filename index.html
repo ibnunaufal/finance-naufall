@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Finance Tracker</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#f5f6fb" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b0e17" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Finance">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+:root{--bg:#f5f6fb;--card:#ffffff;--text:#0f172a;--mute:#64748b}
+@media (prefers-color-scheme:dark){:root{--bg:#0b0e17;--card:#151a27;--text:#f1f5f9;--mute:#94a3b8}}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overscroll-behavior:none}
+body{display:flex;flex-direction:column;height:100dvh;padding-top:env(safe-area-inset-top)}
+iframe{flex:1;width:100%;border:0;background:var(--bg);opacity:0;transition:opacity .25s}
+iframe.ready{opacity:1}
+.safe{flex:none;height:env(safe-area-inset-bottom);background:var(--card)}
+.msg{position:fixed;inset:0;display:grid;place-items:center;text-align:center;padding:24px;background:var(--bg);color:var(--mute);font-size:14px;line-height:1.5}
+.msg[hidden]{display:none}
+.msg b{display:block;color:var(--text);font-size:17px;margin-bottom:6px}
+.msg code{background:var(--card);padding:2px 6px;border-radius:6px}
+.spin{width:30px;height:30px;border-radius:50%;border:3px solid var(--mute);border-top-color:transparent;animation:r .8s linear infinite;margin:0 auto 12px}
+@keyframes r{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<iframe id="app" title="Finance Tracker" referrerpolicy="no-referrer-when-downgrade"></iframe>
+<div class="safe"></div>
+<div class="msg" id="loading"><div><div class="spin"></div>Loading...</div></div>
+<div class="msg" id="offline" hidden><div><b>You are offline</b>Reconnect to use Finance Tracker.</div></div>
+<div class="msg" id="setup" hidden><div><b>Setup needed</b>Set <code>APP_URL</code> in index.html to your Apps Script <code>/exec</code> URL.</div></div>
+
+<script>
+// 1) Paste your Apps Script web app URL here (ends with /exec)
+const APP_URL = 'https://script.google.com/macros/s/AKfycbxTSKhZTYtUlnY-sPw3o3xMDoaoPkgGs_jx8C3zg5vUJxI78HIMNphGeH4pxjf5eWSj/exec';
+
+const frame = document.getElementById('app');
+const $ = id => document.getElementById(id);
+
+function load() {
+  if (!/^https:\/\/script\.google\.com\/.+\/exec/.test(APP_URL) || APP_URL.includes('XXXX')) {
+    $('loading').hidden = true; $('setup').hidden = false; return;
+  }
+  $('loading').hidden = false;
+  frame.classList.remove('ready');
+  frame.src = APP_URL;
+}
+frame.addEventListener('load', () => { frame.classList.add('ready'); $('loading').hidden = true; });
+
+function net() {
+  $('offline').hidden = navigator.onLine;
+  if (navigator.onLine && !frame.classList.contains('ready') && frame.src) load();
+}
+window.addEventListener('online', net);
+window.addEventListener('offline', net);
+// reload the app when you come back to it after a while
+let hiddenAt = 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) hiddenAt = Date.now();
+  else if (hiddenAt && Date.now() - hiddenAt > 10 * 60 * 1000 && navigator.onLine) load();
+});
+
+load();
+net();
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+}
+</script>
+</body>
+</html>
